@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shop Daily Ledger</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#6b7280;--bd:#e3e6ea;--pr:#0f766e;--prt:#fff;--ok:#15803d;--wn:#b45309;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111418;--card:#1b2026;--tx:#eceff3;--mu:#9aa3ae;--bd:#2b323a;--pr:#2dd4bf;--prt:#06201c;--ok:#4ade80;--wn:#fbbf24}}
+:root[data-theme="dark"]{--bg:#111418;--card:#1b2026;--tx:#eceff3;--mu:#9aa3ae;--bd:#2b323a;--pr:#2dd4bf;--prt:#06201c;--ok:#4ade80;--wn:#fbbf24}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.4}
+.wrap{max-width:680px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:6px 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
+.nav{display:flex;gap:8px;align-items:center}
+.nav button{flex:0 0 44px;height:44px;font-size:20px}
+.dt{flex:1;text-align:center}
+.dt b{display:block;font-size:17px}.dt span{font-size:13px;color:var(--mu)}
+button,input{font:inherit;color:var(--tx)}
+button{background:var(--card);border:1px solid var(--bd);border-radius:10px;cursor:pointer}
+.row{display:flex;gap:8px;margin-top:10px}
+.row button{flex:1;padding:9px}
+input[type=text],input[type=date]{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);font-size:17px}
+input[type=date]{font-size:14px;padding:9px;margin-top:10px}
+.f{border-top:1px solid var(--bd);padding:12px 0 6px}
+.fh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.fh span{font-weight:600}.fh b{font-size:20px;color:var(--pr)}
+.ad{display:flex;gap:8px}
+.ad button.p{flex:0 0 56px;background:var(--pr);color:var(--prt);border:0;font-size:26px;font-weight:700}
+.ad input:disabled,.ad button:disabled{opacity:.45}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.c{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--bd);border-radius:999px;padding:2px 4px 2px 10px;font-size:14px}
+.c button{border:0;background:none;color:var(--mu);font-size:16px;padding:0 6px;line-height:1.4}
+.st{margin-top:10px;padding:10px;border-radius:10px;text-align:center;font-size:14px;border:1px solid var(--bd)}
+.st.cl{color:var(--ok)}.st.op{color:var(--wn)}
+.close{width:100%;margin-top:10px;padding:14px;background:var(--pr);color:var(--prt);border:0;font-size:17px;font-weight:600}
+.close.re{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+#msg{min-height:20px;text-align:center;margin-top:8px;font-size:13px;color:var(--mu)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}
+th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mu);font-weight:600}
+tr.t td{font-weight:700;border-top:2px solid var(--bd)}
+tbody tr.d{cursor:pointer}
+.sub{font-size:12px;color:var(--mu);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📒 Shop Daily Ledger</h1>
+  <div class="card">
+    <div class="nav">
+      <button id="prev" aria-label="Previous day">‹</button>
+      <div class="dt"><b id="dl"></b><span id="dw"></span></div>
+      <button id="next" aria-label="Next day">›</button>
+    </div>
+    <div class="row"><button id="today">Today</button></div>
+    <input type="date" id="pick" aria-label="Pick date">
+    <div id="grid"></div>
+    <div id="st" class="st"></div>
+    <button class="close" id="close"></button>
+    <div id="msg"></div>
+  </div>
+  <div class="card">
+    <b id="mt"></b>
+    <div class="tw"><table id="tb"></table></div>
+    <div class="sub">Tap any row to open that day.</div>
+  </div>
+</div>
+<script>
+const F=[["sell","Sell"],["in","In"],["out","Out"],["flexi","Flexi"],["imp","Import"],["send","Send-Spend"]];
+const LS="dokan-hisab-v1";
+let days={},cur=iso(new Date()),col=null;
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function pd(s){const p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
+function bn(n){return Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2})}
+function num(s){const m="০১২৩৪৫৬৭৮৯";s=String(s||"").replace(/[০-৯]/g,c=>m.indexOf(c)).replace(/[^0-9.\-]/g,"");const v=parseFloat(s);return isNaN(v)?0:v}
+function norm(r){r=r||{};const o={closed:!!r.closed};F.forEach(f=>{const v=r[f[0]];o[f[0]]=Array.isArray(v)?v.map(Number):(v?[Number(v)]:[])});return o}
+function tot(r,k){return (r[k]||[]).reduce((a,b)=>a+b,0)}
+function load(){try{const x=JSON.parse(localStorage.getItem(LS)||"{}");Object.keys(x).forEach(k=>days[k]=norm(x[k]))}catch(e){}}
+load();
+const $=id=>document.getElementById(id);
+function day(){if(!days[cur])days[cur]=norm();return days[cur]}
+function cache(){try{localStorage.setItem(LS,JSON.stringify(days))}catch(e){}}
+async function persist(){
+  cache();
+  if(col){try{await col.doc(cur).set(days[cur]);$("msg").textContent="Saved ✓ (synced to all devices)"}catch(e){$("msg").textContent="Saved on this device only"}}
+  else $("msg").textContent="Saved on this device";
+}
+function render(){
+  const keep={};F.forEach(f=>{const e=$("f_"+f[0]);if(e)keep[f[0]]=e.value});
+  const d=pd(cur),r=days[cur]||norm(),cl=r.closed;
+  $("dl").textContent=d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+  $("dw").textContent=d.toLocaleDateString("en-GB",{weekday:"long"})+(cur===iso(new Date())?" · Today":"");
+  $("pick").value=cur;
+  $("grid").innerHTML=F.map(f=>{const k=f[0];
+    return `<div class="f"><div class="fh"><span>${f[1]}</span><b>${bn(tot(r,k))}</b></div>
+    <div class="ad"><input type="text" inputmode="decimal" id="f_${k}" placeholder="Amount" ${cl?"disabled":""}><button class="p" data-add="${k}" ${cl?"disabled":""} aria-label="Add ${f[1]}">+</button></div>
+    <div class="chips">${r[k].map((v,i)=>`<span class="c">${bn(v)}${cl?"":`<button data-k="${k}" data-i="${i}" aria-label="Remove">×</button>`}</span>`).join("")}</div></div>`}).join("");
+  F.forEach(f=>{if(keep[f[0]]!=null&&$("f_"+f[0]))$("f_"+f[0]).value=keep[f[0]]});
+  $("st").className="st "+(cl?"cl":"op");
+  $("st").textContent=cl?"🔒 Day closed — totals are saved":"Day open — add entries with +, then close at day end";
+  $("close").className="close"+(cl?" re":"");
+  $("close").textContent=cl?"Reopen day":"Close day";
+  month();
+}
+function month(){
+  const d=pd(cur),ym=cur.slice(0,7);
+  $("mt").textContent=d.toLocaleDateString("en-GB",{month:"long",year:"numeric"})+" summary";
+  const ks=Object.keys(days).filter(k=>k.startsWith(ym)&&F.some(f=>days[k][f[0]].length)).sort();
+  const t={};F.forEach(f=>t[f[0]]=0);
+  let h="<thead><tr><th>Date</th>"+F.map(f=>"<th>"+f[1]+"</th>").join("")+"</tr></thead><tbody>";
+  ks.forEach(k=>{h+=`<tr class="d" data-k="${k}"><td>${days[k].closed?"🔒 ":""}${pd(k).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</td>`+F.map(f=>{const v=tot(days[k],f[0]);t[f[0]]+=v;return "<td>"+bn(v)+"</td>"}).join("")+"</tr>"});
+  if(!ks.length)h+=`<tr><td colspan="7" style="text-align:center;color:var(--mu)">Nothing saved this month yet</td></tr>`;
+  else h+='<tr class="t"><td>Total</td>'+F.map(f=>"<td>"+bn(t[f[0]])+"</td>").join("")+"</tr>";
+  $("tb").innerHTML=h+"</tbody>";
+}
+function go(k){cur=k;$("msg").textContent="";render()}
+function shift(n){const d=pd(cur);d.setDate(d.getDate()+n);go(iso(d))}
+function add(k){
+  const e=$("f_"+k),v=num(e.value);
+  if(!v){e.focus();return}
+  day()[k].push(v);e.value="";render();$("f_"+k).focus();persist();
+}
+$("prev").onclick=()=>shift(-1);$("next").onclick=()=>shift(1);
+$("today").onclick=()=>go(iso(new Date()));
+$("pick").onchange=e=>{if(e.target.value)go(e.target.value)};
+$("tb").onclick=e=>{const tr=e.target.closest("tr.d");if(tr)go(tr.dataset.k)};
+$("grid").onclick=e=>{
+  const a=e.target.closest("[data-add]");if(a){add(a.dataset.add);return}
+  const x=e.target.closest("[data-i]");if(x){day()[x.dataset.k].splice(+x.dataset.i,1);render();persist()}
+};
+$("grid").onkeydown=e=>{if(e.key==="Enter"&&e.target.id&&e.target.id.startsWith("f_")){e.preventDefault();add(e.target.id.slice(2))}};
+$("close").onclick=()=>{const r=day();r.closed=!r.closed;render();persist()};
+render();
+(async()=>{
+  try{
+    if(!window.claude)return;
+    const u=await window.claude.use("user"),db=await window.claude.use("db");
+    if(!u||!db)return;
+    const id=await u.id();
+    col=db.collection("data/users/"+id);
+    col.onSnapshot(s=>{
+      const m={};s.docs.forEach(x=>{m[x.id]=norm(x.data())});
+      Object.keys(days).forEach(k=>{if(!m[k]&&F.some(f=>days[k][f[0]].length))col.doc(k).set(days[k]).catch(()=>{})});
+      days=Object.assign({},days,m);
+      cache();render();
+    },()=>{});
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
