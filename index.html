@@ -45,6 +45,7 @@ th:first-child,td:first-child{text-align:left}
 th{color:var(--mu);font-weight:600}
 tr.t td{font-weight:700;border-top:2px solid var(--bd)}
 tbody tr.d{cursor:pointer}
+.mh td{text-align:left;font-weight:700;background:var(--bg);color:var(--pr);padding-top:10px}
 .sub{font-size:12px;color:var(--mu);margin-top:8px}
 </style>
 </head>
@@ -108,15 +109,19 @@ function render(){
   month();
 }
 function month(){
-  const d=pd(cur),ym=cur.slice(0,7);
-  $("mt").textContent=d.toLocaleDateString("en-GB",{month:"long",year:"numeric"})+" summary";
-  const ks=Object.keys(days).filter(k=>k.startsWith(ym)&&F.some(f=>days[k][f[0]].length)).sort();
-  const t={};F.forEach(f=>t[f[0]]=0);
-  let h="<thead><tr><th>Date</th>"+F.map(f=>"<th>"+f[1]+"</th>").join("")+"</tr></thead><tbody>";
-  ks.forEach(k=>{h+=`<tr class="d" data-k="${k}"><td>${days[k].closed?"🔒 ":""}${pd(k).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</td>`+F.map(f=>{const v=tot(days[k],f[0]);t[f[0]]+=v;return "<td>"+bn(v)+"</td>"}).join("")+"</tr>"});
-  if(!ks.length)h+=`<tr><td colspan="7" style="text-align:center;color:var(--mu)">Nothing saved this month yet</td></tr>`;
-  else h+='<tr class="t"><td>Total</td>'+F.map(f=>"<td>"+bn(t[f[0]])+"</td>").join("")+"</tr>";
-  $("tb").innerHTML=h+"</tbody>";
+  $("mt").textContent="All saved days";
+  const head="<thead><tr><th>Date</th>"+F.map(f=>"<th>"+f[1]+"</th>").join("")+"</tr></thead>";
+  const ks=Object.keys(days).filter(k=>F.some(f=>days[k][f[0]].length)).sort().reverse();
+  if(!ks.length){$("tb").innerHTML=head+`<tbody><tr><td colspan="7" style="text-align:center;color:var(--mu)">Nothing saved yet</td></tr></tbody>`;return}
+  const gs={};ks.forEach(k=>{const m=k.slice(0,7);(gs[m]=gs[m]||[]).push(k)});
+  let h=head;
+  Object.keys(gs).sort().reverse().forEach(ym=>{
+    const t={};F.forEach(f=>t[f[0]]=0);
+    h+=`<tbody><tr class="mh"><td colspan="7">${pd(ym+"-01").toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</td></tr>`;
+    gs[ym].forEach(k=>{h+=`<tr class="d" data-k="${k}"${k===cur?' style="background:var(--bg)"':""}><td>${days[k].closed?"🔒 ":""}${pd(k).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</td>`+F.map(f=>{const v=tot(days[k],f[0]);t[f[0]]+=v;return "<td>"+bn(v)+"</td>"}).join("")+"</tr>"});
+    h+='<tr class="t"><td>Month total</td>'+F.map(f=>"<td>"+bn(t[f[0]])+"</td>").join("")+"</tr></tbody>";
+  });
+  $("tb").innerHTML=h;
 }
 function go(k){cur=k;$("msg").textContent="";render()}
 function shift(n){const d=pd(cur);d.setDate(d.getDate()+n);go(iso(d))}
