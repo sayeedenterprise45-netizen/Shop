@@ -149,6 +149,79 @@ $("grid").onclick=e=>{
 $("grid").onkeydown=e=>{if(e.key==="Enter"&&e.target.id&&e.target.id.startsWith("f_")){e.preventDefault();add(e.target.id.slice(2))}};
 $("close").onclick=()=>{const r=day();r.closed=!r.closed;render();persist()};
 render();
+const SHOP_KEY=LS+"-shop";
+if($("shop")){
+  try{const sn=localStorage.getItem(SHOP_KEY);if(sn)$("shop").value=sn}catch(e){}
+  $("shop").oninput=()=>{try{localStorage.setItem(SHOP_KEY,$("shop").value)}catch(e){}};
+}
+function fmtDate(k){return pd(k).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}
+function downloadPdf(){
+  const pm=$("pmsg");
+  try{
+    if(!window.jspdf||!window.jspdf.jsPDF){
+      pm.textContent="PDF library failed to load. Check internet connection and reload.";
+      return;
+    }
+    const closed=Object.keys(days).filter(k=>days[k]&&days[k].closed).sort();
+    if(!closed.length){
+      pm.textContent="No closed days yet. Close a day first to download a statement.";
+      return;
+    }
+    const {jsPDF}=window.jspdf;
+    const doc=new jsPDF({orientation:"portrait",unit:"pt",format:"a4"});
+    if(typeof doc.autoTable!=="function"){
+      pm.textContent="PDF table plugin failed to load. Check internet connection and reload.";
+      return;
+    }
+    const shop=($("shop").value||"").trim()||"Shop Daily Ledger";
+    const first=closed[0],last=closed[closed.length-1];
+    doc.setFont("helvetica","bold");
+    doc.setFontSize(16);
+    doc.text(shop,40,44);
+    doc.setFont("helvetica","normal");
+    doc.setFontSize(10);
+    doc.setTextColor(90);
+    doc.text("Statement (Closed days: "+fmtDate(first)+" to "+fmtDate(last)+")",40,60);
+    doc.text("Generated: "+new Date().toLocaleString("en-GB"),40,74);
+    doc.setTextColor(0);
+
+    const gs={};
+    closed.forEach(k=>{const m=k.slice(0,7);(gs[m]=gs[m]||[]).push(k)});
+    const body=[];
+    const grand={};F.forEach(f=>grand[f[0]]=0);
+    Object.keys(gs).sort().forEach(ym=>{
+      const mt={};F.forEach(f=>mt[f[0]]=0);
+      body.push([{content:pd(ym+"-01").toLocaleDateString("en-GB",{month:"long",year:"numeric"}),colSpan:F.length+1,styles:{fontStyle:"bold",fillColor:[240,245,244],textColor:[15,118,110],halign:"left"}}]);
+      gs[ym].forEach(k=>{
+        body.push([fmtDate(k),...F.map(f=>{const v=tot(days[k],f[0]);mt[f[0]]+=v;grand[f[0]]+=v;return bn(v)})]);
+      });
+      body.push([{content:"Month total",styles:{fontStyle:"bold",fillColor:[248,250,252],halign:"left"}},...F.map(f=>({content:bn(mt[f[0]]),styles:{fontStyle:"bold",fillColor:[248,250,252]}}))]);
+    });
+    body.push([{content:"Grand total",styles:{fontStyle:"bold",fillColor:[230,244,241],textColor:[15,118,110],halign:"left"}},...F.map(f=>({content:bn(grand[f[0]]),styles:{fontStyle:"bold",fillColor:[230,244,241],textColor:[15,118,110]}}))]);
+
+    const colStyles={0:{halign:"left"}};
+    F.forEach((_,i)=>{colStyles[i+1]={halign:"right"}});
+    doc.autoTable({
+      startY:88,
+      head:[["Date",...F.map(f=>f[1])]],
+      body,
+      theme:"grid",
+      styles:{fontSize:9,cellPadding:5,lineColor:[220,224,230],lineWidth:0.5},
+      headStyles:{fillColor:[15,118,110],textColor:255,halign:"right",fontStyle:"bold"},
+      columnStyles:colStyles,
+      didParseCell:d=>{if(d.section==="head"&&d.column.index===0)d.cell.styles.halign="left"},
+      margin:{left:40,right:40}
+    });
+
+    const slug=shop.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"shop";
+    const fname=slug+"-statement-"+last+".pdf";
+    doc.save(fname);
+    pm.textContent="Downloaded: "+fname+" ("+closed.length+" closed "+(closed.length===1?"day":"days")+")";
+  }catch(e){
+    pm.textContent="Failed to generate PDF: "+(e&&e.message?e.message:e);
+  }
+}
+if($("pdf"))$("pdf").onclick=downloadPdf;
 (async()=>{
   try{
     if(!window.claude)return;
