@@ -71,6 +71,12 @@ tbody tr.d{cursor:pointer}
     <div class="sub">Tap any row to open that day.</div>
   </div>
 </div>
+<div class="stm">
+      <label for="shop">Shop name (printed on the statement)</label>
+      <input type="text" id="shop" placeholder="Your shop name">
+      <button class="close" id="pdf">Download statement (PDF)</button>
+      <div id="pmsg" class="sub">Includes all closed days, up to the last closed day.</div>
+    </div>
 <script>
 const F=[["sell","Sell"],["in","In"],["out","Out"],["flexi","Flexi"],["imp","Import"],["send","Send-Spend"]];
 const LS="dokan-hisab-v1";
