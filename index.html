@@ -207,7 +207,7 @@ function downloadPdf(){
       body,
       theme:"grid",
       styles:{fontSize:9,cellPadding:5,lineColor:[220,224,230],lineWidth:0.5},
-      headStyles:{fillColor:[15,118,110],textColor:255,halign:"right",fontStyle:"bold"},
+      headStyles:{fillColor:[0,0,128],textColor:255,halign:"right",fontStyle:"bold"},
       columnStyles:colStyles,
       didParseCell:d=>{if(d.section==="head"&&d.column.index===0)d.cell.styles.halign="left"},
       margin:{left:40,right:40}
