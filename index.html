@@ -197,7 +197,7 @@ function downloadPdf(){
       });
       body.push([{content:"Month total",styles:{fontStyle:"bold",fillColor:[255,153,0],halign:"left"}},...F.map(f=>({content:bn(mt[f[0]]),styles:{fontStyle:"bold",fillColor:[248,250,252]}}))]);
     });
-    body.push([{content:"Grand total",styles:{fontStyle:"bold",fillColor:[230,244,241],textColor:[15,118,110],halign:"left"}},...F.map(f=>({content:bn(grand[f[0]]),styles:{fontStyle:"bold",fillColor:[230,244,241],textColor:[15,118,110]}}))]);
+    body.push([{content:"Grand total",styles:{fontStyle:"bold",fillColor:[255,128,128],textColor:[15,118,110],halign:"left"}},...F.map(f=>({content:bn(grand[f[0]]),styles:{fontStyle:"bold",fillColor:[230,244,241],textColor:[15,118,110]}}))]);
 
     const colStyles={0:{halign:"left"}};
     F.forEach((_,i)=>{colStyles[i+1]={halign:"right"}});
