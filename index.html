@@ -195,7 +195,7 @@ function downloadPdf(){
       gs[ym].forEach(k=>{
         body.push([fmtDate(k),...F.map(f=>{const v=tot(days[k],f[0]);mt[f[0]]+=v;grand[f[0]]+=v;return bn(v)})]);
       });
-      body.push([{content:"Month total",styles:{fontStyle:"bold",fillColor:[248,250,252],halign:"left"}},...F.map(f=>({content:bn(mt[f[0]]),styles:{fontStyle:"bold",fillColor:[248,250,252]}}))]);
+      body.push([{content:"Month total",styles:{fontStyle:"bold",fillColor:[255,153,0],halign:"left"}},...F.map(f=>({content:bn(mt[f[0]]),styles:{fontStyle:"bold",fillColor:[248,250,252]}}))]);
     });
     body.push([{content:"Grand total",styles:{fontStyle:"bold",fillColor:[230,244,241],textColor:[15,118,110],halign:"left"}},...F.map(f=>({content:bn(grand[f[0]]),styles:{fontStyle:"bold",fillColor:[230,244,241],textColor:[15,118,110]}}))]);
 
